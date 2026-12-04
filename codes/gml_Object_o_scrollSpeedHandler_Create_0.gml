@@ -8,70 +8,76 @@ function velocity(t_ms,velo) constructor
     time=t_ms;
 }
 
-function cmd_addVelo(ms,velo){
-    array_push(ssList,new velocity(ms,velo));
+function cmd_addVelo(ms, velo)
+{
+    if (array_length(ssList) < 131072) array_push(ssList, new velocity(ms, velo));
 }
 
-function cmd_addVeloTween(ms,msEnd,stVelo,edVelo,easing="linear",step=32){
-    var easeFunc=struct_get(global.eases, easing);
-    var duration=msEnd-ms;
-    var change=edVelo-stVelo
-    if (ms>msEnd){
-        var tmp;
-        tmp=ms;
-        ms=msEnd;
-        msEnd=tmp;
+function cmd_addVeloTween(ms, msEnd, stVelo, edVelo, easing = "linear", step = 32)
+{
+    if (ms > msEnd)
+    {
+        var tmp = ms;
+        ms = msEnd;
+        msEnd = tmp;
     }
-    for (var t=ms; t<=msEnd; t+=1/step){
-        var ct=t-ms;
-        var velo=easeFunc(ct,stVelo,change,duration);
-        array_push(ssList,new velocity(t,velo));
+    var duration = msEnd - ms;
+    var increment = 1 / step;
+    var count = 1 + floor(duration * step);
+    var easeFunc = struct_get(global.eases, easing);
+    if (!(step > 0 && ms + increment > ms && count >= 1 && count <= 131072 - array_length(ssList))
+        || !is_callable(easeFunc)) return;
+    if (duration == 0)
+    {
+        cmd_addVelo(ms, edVelo);
+        return;
+    }
+    var change = edVelo - stVelo;
+    for (var j = 0; j < count; j++)
+    {
+        var t = j * increment;
+        array_push(ssList, new velocity(ms + t, easeFunc(t, stVelo, change, duration)));
     }
 }
 
-CommandMap={
-    addVelo:cmd_addVelo,
-    addVeloTween:cmd_addVeloTween,
+function vsvNumber(_text)
+{
+    var value = real(_text);
+    if (is_nan(value) || is_infinity(value)) throw "Invalid scroll speed number";
+    return value;
 }
 
-CommandArgTypes={
-    addVelo:[real,real],
-    addVeloTween:[real,real,real,real,string,real]
-}
-
-function vsvLineArgsConvert(cmd,args){
-    var argFuncs=struct_get(CommandArgTypes,cmd);
-    var oper=args;
-    for (var i=0;i<array_length(args);i++){
-        oper[i]=argFuncs[i](oper[i]);
+function vsvLineParser(_line)
+{
+    var line = string_replace_all(string_trim(_line), " ", "");
+    if (line == "" || string_starts_with(line, "//")) return;
+    var lb = string_pos("(", line);
+    var rb = string_pos(")", line);
+    if (lb < 2 || rb != string_length(line) || rb <= lb + 1) return;
+    var command = string_copy(line, 1, lb - 1);
+    var args = string_split(string_copy(line, lb + 1, rb - lb - 1), ",");
+    var n = array_length(args);
+    try
+    {
+        switch (command)
+        {
+            case "addVelo":
+                if (n == 2) cmd_addVelo(vsvNumber(args[0]), vsvNumber(args[1]));
+                break;
+            case "addVeloTween":
+                if (n >= 4 && n <= 6)
+                    cmd_addVeloTween(vsvNumber(args[0]), vsvNumber(args[1]), vsvNumber(args[2]), vsvNumber(args[3]),
+                        n > 4 && args[4] != "" ? args[4] : "linear", n == 6 ? vsvNumber(args[5]) : 32);
+                break;
+        }
     }
-    return oper;
-}
-function vsvLineParser(line){
-    _ln=string_trim(line);
-    _ln=string_replace_all(_ln, " ", "");
-    var lb=string_pos("(", _ln);
-    var rb=string_pos(")", _ln);
-    var strArgs=string_copy(_ln, lb+1, rb-lb-1);
-    var command=string_copy(_ln, 1, lb-1);
-    var args=string_split(strArgs, ",");
-    args=vsvLineArgsConvert(command,args);
-    method_call(struct_get(CommandMap,command),args);
+    catch (_e) { }
 }
 
 function loadSSListFromFile(path){
-    if (file_exists(path))
-    {
-        var fp=file_text_open_read(path);
-        while (!file_text_eof(fp)){
-            var line=file_text_readln(fp);
-            vsvLineParser(line);
-        }
-        ssList=merge_sort(ssList,function(a,b){
-            return a.time<=b.time;
-        });
-        file_text_close(fp);
-    }
+    var lines = cgm_chart_lines(path);
+    for (var i = 0; i < array_length(lines) && array_length(ssList) < 131072; i++) vsvLineParser(lines[i]);
+    if (array_length(ssList) > 0) ssList=merge_sort(ssList,function(a,b){ return a.time<=b.time; });
     if (array_length(ssList)==0 || ssList[0].time>0)
         array_insert(ssList,0,new velocity(0,1));
     genDistancePrefixList();

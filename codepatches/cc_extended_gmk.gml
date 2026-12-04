@@ -38,23 +38,10 @@ for (var lane=0;lane<7;lane++){
 
 if(struct_exists(getSongEntry(global.ch_load), "is_custom"))
 {
-    var loadConfig=true;
-    var configPath = chartPath + string("{0}_cgmk_config.json", global.df_load);
-    if (!file_exists(configPath)){
-        configPath = chartPath + "cgmk_config.json";
-        if (!file_exists(configPath))
-            loadConfig=false;
-    }
-
-    config={};
-    configText="";
-    if (loadConfig){
-        var fp=file_text_open_read(configPath);
-        while (!file_text_eof(fp))
-        configText = configText + file_text_readln(fp);
-        file_text_close(fp);
-        config=json_parse(configText);
-    }
+    config = {};
+    configText = cgm_chart_text(chartPath + string("{0}_cgmk_config.json", global.df_load));
+    if (configText == undefined) configText = cgm_chart_text(chartPath + "cgmk_config.json");
+    if (configText != undefined && configText != "") config = json_parse(configText);
     if (struct_names_count(config)>0)
     {
         var keys=struct_get_names(config);

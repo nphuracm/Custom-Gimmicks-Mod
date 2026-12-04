@@ -66,12 +66,12 @@ function parseImage(raw){
             }
             break;
     }
-    var ky=sha1_file(cc.chartPath+path);
+    var ky=cgm_chart_sha1(cc.chartPath+path);
     if (struct_exists(existsSprites, ky)){
         _asset=struct_get(existsSprites, ky);
     }
     else{
-        _asset=sprite_add(cc.chartPath+path, framecnt, false, false, 0, 0);
+        _asset=cgm_chart_sprite(cc.chartPath+path, framecnt, false, false, 0, 0);
         struct_set(existsSprites, ky, _asset);
     }
     var obj=struct_get(existsDrawers,curLayer);
@@ -91,16 +91,16 @@ lineHandler=undefined;
 
 var path=cc.chartPath;
 filePath=path+string("{0}.vsp",global.df_load);
-if (!file_exists(filePath)){
+if (!cgm_chart_exists(filePath)){
     filePath=path+"GLOBAL.vsp";
-    if (!file_exists(filePath)){
+    if (!cgm_chart_exists(filePath)){
         instance_destroy(self);
         exit;
     }
 }
-var fp=file_text_open_read(filePath);
-while (!file_text_eof(fp)){
-    var _ln=file_text_readln(fp);
+var lines = cgm_chart_lines(filePath);
+for (var i = 0; i < array_length(lines); i++){
+    var _ln=lines[i];
     _ln=string_trim(_ln);
     _ln=string_replace_all(_ln, " ", "");
     if (string_length(_ln) < 1){
@@ -120,7 +120,6 @@ while (!file_text_eof(fp)){
     }
     
 }
-file_text_close(fp);
 with (o_csm_sprite_drawer){
     init();
 }

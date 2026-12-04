@@ -35,18 +35,7 @@ function mpfRaise(_type, _msg)
 
 function mpfReadText(_path)
 {
-    if (!file_exists(_path)) return undefined;
-    var _fp = file_text_open_read(_path);
-    var _out = "";
-    while (!file_text_eof(_fp))
-    {
-        var _line = file_text_readln(_fp);
-        _out += _line;
-        var _last = string_char_at(_line, string_length(_line));
-        if (_last != "\n" && _last != "\r") _out += "\n";
-    }
-    file_text_close(_fp);
-    return _out;
+    return cgm_chart_text(_path);
 }
 
 function mpfNormalizeDir(_dir)
@@ -82,21 +71,19 @@ function mpfSplitScriptFileName(_fname)
 function mpfScanScriptFiles(_chartPath)
 {
     var _dir = mpfNormalizeDir(_chartPath);
-    if (_dir == "") return [];
+    var _files = cgm_chart_list(_dir, "cmpf");
     _dir += "cmpf/";
     var _out = [];
-    var _f = file_find_first(_dir + "*.vsmpf", 16);
-    while (is_string(_f) && _f != "")
+    for (var i = 0; i < array_length(_files); i++)
     {
+        var _f = _files[i];
         var _split = mpfSplitScriptFileName(_f);
         if (_split != undefined)
         {
             _split.path = _dir + _f;
             array_push(_out, _split);
         }
-        _f = file_find_next();
     }
-    file_find_close();
     return _out;
 }
 
@@ -167,7 +154,7 @@ function mpfListScripts(_diff)
 function mpfRegisterAll(_difficulty, _chartPath)
 {
     var _path = mpfNormalizeDir(_chartPath);
-    if (_path == "") return global.mpfRegistry;
+    if (_path == "" && cgm_current_chart_source() == undefined) return global.mpfRegistry;
     var _currentDiff = variable_global_exists("df_load") ? global.df_load : "";
     var _runId = instance_exists(cc) ? cc.id : -1;
     var _key = _path + "|" + string(_currentDiff) + "|" + string(_runId);

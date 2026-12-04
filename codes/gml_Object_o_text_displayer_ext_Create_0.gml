@@ -85,12 +85,11 @@ function textObj(tid) constructor{
         }
     }
     static function loadText(path){
-        var fp=file_text_open_read(path);
-        if (fp==-1) return;
+        var lines = cgm_chart_lines(path);
         var lineNum=0;
-        while(!file_text_eof(fp)){
+        for (var i = 0; i < array_length(lines); i++){
             lineNum++;
-            var line=file_text_readln(fp);
+            var line=lines[i];
             var args=string_split(line, ",", true);
             if (array_length(args)<2)
                 continue;
@@ -110,7 +109,6 @@ function textObj(tid) constructor{
             }
             
         }
-        file_text_close(fp);
         textDatas=merge_sort(textDatas, function(a,b){
             return a.time<=b.time;
         });
@@ -177,9 +175,12 @@ function textObj(tid) constructor{
 
 var pathPrefix=string("{0}_text_", global.df_load);
 var prefixLength=string_length(pathPrefix);
-var filePath=file_find_first(cc.chartPath+pathPrefix+"*.txt", 16);
-while(filePath != "")
+var files = cgm_chart_list(cc.chartPath);
+for (var i = 0; i < array_length(files); i++)
 {
+    var filePath = files[i];
+    var lower = string_lower(filePath);
+    if (!string_starts_with(lower, string_lower(pathPrefix)) || !string_ends_with(lower, ".txt")) continue;
     var tID=string_copy(filePath, prefixLength+1, string_length(filePath)-prefixLength-4);
     var _textObj=new textObj(tID);
     _textObj.loadText(cc.chartPath+filePath);
@@ -187,8 +188,6 @@ while(filePath != "")
         array_push(textObjects, _textObj);
         _textObj.addMods(caller);
     }
-    filePath=file_find_next();
 }
-file_find_close();
 if (array_length(textObjects)<=0)
     instance_destroy(self);

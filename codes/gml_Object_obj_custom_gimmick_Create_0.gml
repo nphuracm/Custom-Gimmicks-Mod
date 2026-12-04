@@ -81,7 +81,7 @@ function InitText(){
         exit;
     var tpathOld = cc.chartPath + string("{0}_text.txt", global.df_load);
     var tpath = "";
-    if (file_exists(tpathOld)){
+    if (cgm_chart_exists(tpathOld)){
         addExtraMod("textX",0);
         addExtraMod("textY",0);
         addExtraMod("textalp",0);

@@ -6,18 +6,16 @@ function FindJackets()
 {
     var avaliablePostfix = [".png", ".jpg"];
     var path = cc.chartPath;
-    var _filePath = file_find_first(path + "jacket[*.*", 16);
-    
-    while (_filePath != "")
+    var files = cgm_chart_list(path);
+    for (var i = 0; i < array_length(files); i++)
     {
+        var _filePath = files[i];
+        if (!string_starts_with(string_lower(_filePath), "jacket[")) continue;
         var _fileName = filename_name(_filePath);
         var _fileExt = filename_ext(_filePath);
         
         if (!array_contains(avaliablePostfix, _fileExt))
-        {
-            _filePath = file_find_next();
             continue;
-        }
         
         var _pos = string_last_pos("[", _fileName);
         var _endPos = string_last_pos(".", _fileName);
@@ -25,14 +23,11 @@ function FindJackets()
         if (_pos != 0)
         {
             var _jID = real(string_copy(_fileName, _pos + 1, _endPos));
-            var _spr = sprite_add(path + _filePath, 1, true, true, 0, 0);
+            var _spr = cgm_chart_sprite(path + _filePath, 1, true, true, 0, 0);
             array_set(jackets, _jID, _spr);
             array_push(newAdds, _spr);
         }
-        
-        _filePath = file_find_next();
     }
-    file_find_close();
 }
 
 if (global.boundary_shatter)

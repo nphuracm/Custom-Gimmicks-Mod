@@ -1,5 +1,7 @@
 function get_chart_path_from_chartid(chart)
 {
+    var source = is_string(chart) ? cgm_chart_source(chart) : undefined;
+    if (source != undefined) return source.kind == "disk" ? source.root : "";
     if (is_struct(chart))
         return struct_get_fallback(chart, "chart_path", "Charts/" + string(struct_get_fallback(chart, "chart_id", "")) + "/");
     
@@ -20,6 +22,7 @@ function get_chart_path_from_chartid(chart)
 
 function is_custom_chart(chart)
 {
+    if (is_string(chart) && cgm_chart_source(chart) != undefined) return true;
     if (is_struct(chart))
         return struct_get_fallback(chart, "is_custom", false);
     
