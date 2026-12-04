@@ -1,5 +1,7 @@
 # CGM legacy200 presentation patchset
 
+简体中文用户教程：[旧版界面、音符皮肤与背景粒子使用指南](legacy200_使用指南.md)。
+
 Targets Custom Gimmicks v1.14.2 and vivid/stasis 6.2.2.2. Integrates the former
 Legacy Gameplay UI demonstration into CGM, with independent UI, skin, and
 background-particle controls. No System Options entry is installed or read.

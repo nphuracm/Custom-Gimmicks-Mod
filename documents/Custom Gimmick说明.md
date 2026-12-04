@@ -320,7 +320,7 @@ animated,[图像名],[源图像路径],[图像层级],[图像帧个数]{,{图像
 |          bgalph          |                        控制轨道非灰色部分的透明度                        |                                                                                                                           |
 |     holdoverlayalpha     |                           轨道灰色部分的透明度                           |                                                                                                                           |
 |        hide_combo        |                              隐藏combo显示                               |                                                                                                                           |
-|        changeskin        |                             修改当前显示皮肤                             |         取值范围为整数[0,3]<br>0~3分别代表正常，stopmotion，纯黑(entendnova)以及stargazer皮肤<br>*回调型gimmick*          |
+|        changeskin        |                             修改当前显示皮肤                             |         取值范围为整数[0,4]<br>0~4分别代表正常、stopmotion、纯黑(extendnova)、stargazers及legacy200皮肤；需启用ENABLE_SKIN_CHANGE<br>*回调型gimmick*          |
 |   unraveling_sidething   |                      生成unraveling stasis的冲击波                       |                                                      *回调型gimmick*                                                      |
 |   astellion_sidething    |                          生成astellion的冲击波                           |                                                      *回调型gimmick*                                                      |
 |   apocalypse_sidething   |                       生成apocalypse call的冲击波                        |                                                      *回调型gimmick*                                                      |
@@ -373,6 +373,8 @@ addVeloTween(time,timeEnd,stVelo,edVelo{,easing,step})
 
 
 
-## legacy200 presentation extension
+## 旧版界面、音符皮肤与背景粒子
 
-See `legacy200.md`: `uimode` (0 modern / 1 legacy200), `changeskin` skin 4, and independent `bgparticles200` (0 jacket mask / 1 plain particles). These controls are independent; skin 4 needs ENABLE_SKIN_CHANGE=true. No System Options entry is added.
+简体中文教程见[legacy200 使用指南](legacy200_使用指南.md)，包含配置方法、可复制的时间轴示例、混搭方案及 MPF 写法。
+
+`uimode` 控制界面（0：现代，1：旧版），`changeskin=4` 选择旧版音符皮肤，`bgparticles200` 控制背景粒子的曲绘混合（0：使用曲绘遮罩，1：旧版普通粒子）。三项独立控制，换肤需显式启用 `ENABLE_SKIN_CHANGE`（实际默认值为 `false`）。System Options 中没有新增开关。技术说明见 [legacy200.md](legacy200.md)。
