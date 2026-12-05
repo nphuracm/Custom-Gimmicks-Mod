@@ -95,8 +95,8 @@ function textObj(tid) constructor{
                 continue;
             try
             {
-                for (var i=0;i<array_length(SPECIAL_KEYS);i++){
-                    var ky=SPECIAL_KEYS[i];
+                for (var keyIndex = 0; keyIndex < array_length(SPECIAL_KEYS); keyIndex++){
+                    var ky=SPECIAL_KEYS[keyIndex];
                     args[1]=string_replace_all(args[1], ky, struct_get(SPECIAL_REPLACE, ky));
                 }
                 array_push(textDatas,new textData(real(args[0]),args[1]));
