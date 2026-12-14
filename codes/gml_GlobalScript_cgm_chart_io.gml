@@ -10,6 +10,18 @@ function cgm_current_chart_source()
     return variable_global_exists("ch_load") ? cgm_chart_source(global.ch_load) : undefined;
 }
 
+// The active backend can differ from the setting when CSM falls back to GameMaker.
+function cgm_uses_gamemaker_audio()
+{
+    if (variable_global_exists("csm_chart_resources"))
+    {
+        var api = global.csm_chart_resources;
+        if (api.version == 1 && struct_exists(api, "uses_gamemaker_audio"))
+            return api.uses_gamemaker_audio();
+    }
+    return global.op_use_gamemaker_audio;
+}
+
 function cgm_source_relative(_source, _path)
 {
     if (_source.kind != "disk") return _path;

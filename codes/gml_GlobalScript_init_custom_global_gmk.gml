@@ -23,31 +23,35 @@ for (var lane=0;lane<7;lane++){
     UnlimitedAddGlobalMod(string("boost_timeind{0}", lane), 2.5);
     UnlimitedAddGlobalMod(string("boost_distanceind{0}", lane), 2.5);
 }
-UnlimitedAddGlobalMod("jumpto_beat",0,function(start,dur, v1, toBeat){
-    if (cc.playback != undefined && cc.ENABLE_MUSIC_CONTROL)
+function cgm_music_control_enabled()
+{
+    return instance_exists(cc) && cc.ENABLE_MUSIC_CONTROL;
+}
+
+function cgm_seek_music(_seconds)
+{
+    if (!cgm_uses_gamemaker_audio())
     {
-        var pos = TimeFromBPMListAndBeat(cc.bpmlist, toBeat, cc.chartoffset);
-        if (global.op_use_gamemaker_audio)
-            audio_sound_set_track_position(cc.playback, pos);
-        else
-            precise_audio_set_time(pos);
+        precise_audio_set_time(_seconds);
+        return;
     }
+    // Only the GameMaker backend creates a sound playback handle.
+    if (!variable_instance_exists(cc.id, "playback")) return;
+    var sound = cc.playback;
+    if (sound != undefined && sound != -1) audio_sound_set_track_position(sound, _seconds);
+}
+
+UnlimitedAddGlobalMod("jumpto_beat", 0, function(start, dur, v1, toBeat)
+{
+    if (cgm_music_control_enabled()) cgm_seek_music(TimeFromBPMListAndBeat(cc.bpmlist, toBeat, cc.chartoffset));
 });
-UnlimitedAddGlobalMod("jumpto_s",0,function(start,dur, isSec, v2){
-    if (cc.playback != undefined && cc.ENABLE_MUSIC_CONTROL)
-    {
-        if (global.op_use_gamemaker_audio)
-            audio_sound_set_track_position(cc.playback, v2/(isSec?1:1000));
-        else
-            precise_audio_set_time(v2/(isSec?1:1000));
-    }
+UnlimitedAddGlobalMod("jumpto_s", 0, function(start, dur, isSec, v2)
+{
+    if (cgm_music_control_enabled()) cgm_seek_music(v2 / (isSec ? 1 : 1000));
 });
-UnlimitedAddGlobalMod("playspeed", 0,function(start,dur, v1, playspeed){
-    if (cc.playback != undefined && cc.ENABLE_MUSIC_CONTROL)
-    {
-        var val = round(playspeed * 100) / 100;
-        cc.song_speed*=val
-    }
+UnlimitedAddGlobalMod("playspeed", 0, function(start, dur, v1, playspeed)
+{
+    if (cgm_music_control_enabled()) cc.song_speed *= round(playspeed * 100) / 100;
 });
 UnlimitedAddGlobalMod("reset_scrollspeed",0,function(){
     cc.mod_scrollspeed=(global.op_note_speed / 5) + 1;

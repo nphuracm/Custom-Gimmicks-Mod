@@ -54,6 +54,17 @@ function cgm_legacy200_draw_caption(song_alpha)
         draw_set_alpha(mod_uialpha);
     }
 
+// A mounted song has no library index. CSM exposes its row by chart ID.
+function cgm_legacy200_is_backstage()
+{
+    var index = global.song_id_last;
+    var song = index >= 0 && index < array_length(global.song_list)
+        ? global.song_list[index] : getSongEntry(global.ch_load);
+    if (!is_struct(song)) return false;
+    var encore = struct_get_fallback(song, "enc_data", undefined);
+    return is_struct(encore) && !struct_get_fallback(encore, "hide_backstage", false);
+}
+
 function cgm_legacy200_draw_difficulty()
 {
         draw_set_font(fnt_phosphor);
@@ -72,8 +83,7 @@ function cgm_legacy200_draw_difficulty()
         default: if (global.boundary_shatter) diff_color = 8421504; break;
     }
 
-    // Same BACKSTAGE predicate as the native ENCORE difficulty plaque.
-    if (global.df_load == "ENCORE" && struct_exists(global.song_list[global.song_id_last], "enc_data") && !struct_get_fallback(global.song_list[global.song_id_last].enc_data, "hide_backstage", false))
+    if (global.df_load == "ENCORE" && cgm_legacy200_is_backstage())
         diff_color = make_color_rgb(255, 0, 110);
 
     var level_text = "Level " + string(global.songdifficulty);
