@@ -58,12 +58,6 @@ function cgm_chart_lines(_path)
     return raw == undefined || raw == "" ? [] : string_split(string_replace_all(raw, "\r", ""), "\n");
 }
 
-function cgm_chart_sha1(_path)
-{
-    var source = cgm_current_chart_source();
-    return source == undefined ? sha1_file(_path) : source.sha1(cgm_source_relative(source, _path));
-}
-
 function cgm_chart_sprite(_path, _frames, _removeback, _smooth, _x, _y)
 {
     var source = cgm_current_chart_source();

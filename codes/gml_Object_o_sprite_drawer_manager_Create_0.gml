@@ -66,12 +66,13 @@ function parseImage(raw){
             }
             break;
     }
-    var ky=cgm_chart_sha1(cc.chartPath+path);
+    var ky=string(framecnt)+":"+string_replace_all(cc.chartPath+path,"\\","/");
     if (struct_exists(existsSprites, ky)){
         _asset=struct_get(existsSprites, ky);
     }
     else{
         _asset=cgm_chart_sprite(cc.chartPath+path, framecnt, false, false, 0, 0);
+        if (!sprite_exists(_asset)) return;
         struct_set(existsSprites, ky, _asset);
     }
     var obj=struct_get(existsDrawers,curLayer);
