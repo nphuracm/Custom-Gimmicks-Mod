@@ -90,7 +90,7 @@ function textObj(tid) constructor{
         for (var i = 0; i < array_length(lines); i++){
             lineNum++;
             var line=lines[i];
-            var args=string_split(line, ",", true);
+            var args=string_split(line, ",");
             if (array_length(args)<2)
                 continue;
             try
@@ -174,8 +174,21 @@ function textObj(tid) constructor{
 }
 
 var pathPrefix=string("{0}_text_", global.df_load);
-var prefixLength=string_length(pathPrefix);
 var files = cgm_chart_list(cc.chartPath);
+var prefixLower = string_lower(pathPrefix);
+var hasCurrentText = false;
+for (var scan = 0; scan < array_length(files); scan++)
+{
+    var scanName = string_lower(files[scan]);
+    if (string_starts_with(scanName, prefixLower) && string_ends_with(scanName, ".txt"))
+    {
+        hasCurrentText = true;
+        break;
+    }
+}
+if (!hasCurrentText)
+    pathPrefix = string("{0}_text_", "GLOBAL");
+var prefixLength=string_length(pathPrefix);
 for (var i = 0; i < array_length(files); i++)
 {
     var filePath = files[i];

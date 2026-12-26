@@ -1,6 +1,8 @@
 jackets = [];
 newAdds = [];
 jacketID = 0;
+bgSurface = -1;
+maskDrawers = [];
 
 function FindJackets()
 {

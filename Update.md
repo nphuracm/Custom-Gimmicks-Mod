@@ -154,3 +154,17 @@
 - mpf函数get_game_var_instance的ins_id参数改为必须项
 - mpf现在支持struct处理（暂时没有相关运算符）
 - 取消了mpf函数array_push的返回值
+
+### v1.15
+- 修复了sin*，cos*，tan*失效的bug
+- 修复了FX会受proxy影响的bug
+- 添加反色shader：fx_inv
+- 新增fx_crt相关的效果
+- 支持把图层放在曲绘层渲染
+- 支持修改图层的颜色叠加模式
+- 修复了posx/posy不循环的bug
+- 新增2.0.0 ui相关gmk
+- 字幕现在支持GLOBAL了
+- 修复了字幕行省略文字时跳过的bug
+- 新增配置项PIXELIZED_CUSTOM_SHADER；开启后所有shader（fx_crt以外的所有）都会按照320x180的分辨率去渲染
+- 添加了蜜蜂(划掉)

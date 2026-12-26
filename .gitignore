@@ -7,3 +7,6 @@
 opencode.jsonc
 references/
 AGENTS.md
+config.json
+restore.cmd
+develop/
