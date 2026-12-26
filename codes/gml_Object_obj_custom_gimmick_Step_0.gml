@@ -11,6 +11,12 @@ event_inherited();
 if (!instance_exists(cc))
     exit;
 
+if (!fxPostProxyMoved)
+{
+    MoveGlobalFXAboveProxy();
+    fxPostProxyMoved = true;
+}
+
 if (cc.mod_slash_anycol > 0)
 {
     var ins = instance_create_depth(0, 0, 255, o_anycol_slash);

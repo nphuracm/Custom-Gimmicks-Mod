@@ -175,6 +175,31 @@ function InitNonBaseFX(){
     }
 }
 
+function InitCrt(){
+    if (!cc.ENABLE_NON_BASE_FX)
+        exit;
+    addExtraMod("fx_crt");
+    addExtraMod("fx_crt_tube");
+    addExtraMod("fx_crt_scanline");
+    addExtraMod("fx_crt_noise");
+    addExtraMod("fx_crt_chromatic");
+    addExtraMod("fx_crt_distortion");
+    addExtraMod("fx_crt_bleeding");
+    addExtraMod("fx_crt_sharpness");
+    addExtraMod("fx_crt_dirt");
+    cc.mod_fx_crt = 0;
+    cc.mod_fx_crt_tube = 0.2;
+    cc.mod_fx_crt_scanline = 0.75;
+    cc.mod_fx_crt_noise = 0;
+    cc.mod_fx_crt_chromatic = 0.1;
+    cc.mod_fx_crt_distortion = 0.07;
+    cc.mod_fx_crt_bleeding = 0.1;
+    cc.mod_fx_crt_sharpness = 0;
+    cc.mod_fx_crt_dirt = 0;
+    if (!instance_exists(o_csm_crt_renderer))
+        instance_create_depth(0, 0, -2999, o_csm_crt_renderer);
+}
+
 function InitDFGridAndLine(){
     if (!cc.ENABLE_DF_GRID_AND_SIDELINE)
         exit;
@@ -338,6 +363,7 @@ function InitCustomShader(){
     uHNoise=shader_get_uniform(shader_custom_main, "uHnoise");
     uGlitchAmp=shader_get_uniform(shader_custom_main, "glitchAmp");
     uSTime=shader_get_uniform(shader_custom_main, "stime");
+    uFxInv=shader_get_uniform(shader_custom_main, "fx_inv");
     for (var i=1; i<=4; i++)
         variable_instance_set(cc,string("uTwist{0}",i),shader_get_uniform(shader_custom_main, string("twist{i}",i)));
     uNoiseSampler = shader_get_sampler_index(shader_supernova_main, "samplerRandom");
@@ -355,9 +381,19 @@ function InitCustomShader(){
     addExtraMod("barrelaby")
     addExtraMod("fish");
     addExtraMod("bloom");
+    addExtraMod("fx_inv");
     addExtraMod("glitchamp");
     addExtraMod("glitchoffset");
     addExtraMod("uhnoise");
+    addExtraMod("sina");
+    addExtraMod("sinp");
+    addExtraMod("sino");
+    addExtraMod("cosa");
+    addExtraMod("cosp");
+    addExtraMod("coso");
+    addExtraMod("tana");
+    addExtraMod("tanp");
+    addExtraMod("tano");
     addExtraMod("posx");
     addExtraMod("posy");
     for (var i = 1; i <= 4; i++)
@@ -380,6 +416,7 @@ function InitCustomShader(){
     cc.mod_barrelabx=0;
     cc.mod_barrelaby=0;
     cc.mod_bloom = 0;
+    cc.mod_fx_inv = 0;
     cc.mod_uhnoise = 0;
     cc.mod_glitchamp = 0;
     cc.mod_glitchoffset = 0;
@@ -508,6 +545,8 @@ function InitMisc(){
     addExtraMod("sg_endblip_destroy",0 ,function(){
         instance_destroy(o_sg_endblip);
     });
+    addExtraMod("df_countdown");
+    cc.mod_df_countdown=0;
     cc.mod_static=0;
     cc.mod_cover1 = 0;
     cc.mod_cover2 = 0;
@@ -527,12 +566,37 @@ function InitMisc(){
     instance_create_depth(0,0,-400,o_csm_screen_cover_handler)
 }
 
+function MoveGlobalFXAboveProxy(){
+    var _fxLayers = [
+        "FX_film", "FX_chroma", "FX_contrast",
+        "FX_red", "FX_twirl", "FX_posterize", "FX_edge",
+        "FX_hue", "FX_underwater", "FX_glow", "tintLayer"
+    ];
+    var _maxDepth = -16000;
+    var _found = false;
+    for (var i = 0; i < array_length(_fxLayers); i++)
+    {
+        if (!layer_exists(_fxLayers[i])) continue;
+        var _d = layer_get_depth(_fxLayers[i]);
+        if (!_found || _d > _maxDepth) _maxDepth = _d;
+        _found = true;
+    }
+    if (!_found) return;
+    var _offset = -3100 - _maxDepth;
+    for (var i = 0; i < array_length(_fxLayers); i++)
+    {
+        if (!layer_exists(_fxLayers[i])) continue;
+        layer_depth(_fxLayers[i], layer_get_depth(_fxLayers[i]) + _offset);
+    }
+}
+
 InitStarParticle();
 InitSkinChange()
 InitCSMJacket()
 InitText();
 InitDistortBG();
 InitNonBaseFX();
+InitCrt();
 InitSides()
 InitLrExtras();
 InitDFGridAndLine();
@@ -540,6 +604,9 @@ InitAngelstarChecker();
 InitCustomShader();
 InitMisc();
 InitImage();
+
+if (!instance_exists(o_csm_proxy_compositor))
+    instance_create_depth(0, 0, -3000, o_csm_proxy_compositor, { caller: id });
 
 
 
@@ -554,13 +621,9 @@ sidespawner = 0;
 
 //special
 shouldPixelate = true;
+fxPostProxyMoved = false;
+pixelated_shader_surface = -1;
 main_shader = function(){
-    
-    if (aftsprite != undefined && sprite_exists(aftsprite))
-    {
-        sprite_delete(aftsprite);
-        aftsprite = undefined;
-    }
     //ANGELSTAR
     shader_set(shader_custom_main);
     shader_set_uniform_f(uTime, cc.currentms / 1000);
@@ -571,6 +634,7 @@ main_shader = function(){
     shader_set_uniform_f(uFishAmp, cc.mod_fish);
     shader_set_uniform_f(uVigAmp, cc.mod_vig);
     shader_set_uniform_f(bloom, cc.mod_bloom);
+    shader_set_uniform_f(uFxInv, cc.mod_fx_inv);
     shader_set_uniform_f(uAbX, cc.mod_abx);
     shader_set_uniform_f(uAbY, cc.mod_aby);
     shader_set_uniform_f(uAbberationX, cc.mod_barrelabx);

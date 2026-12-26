@@ -14,7 +14,8 @@ var settings=[
     ["ENABLE_STARPARTICLE",false],
     ["ENABLE_SKIN_CHANGE",false],
     ["NEW_PRTRX_CALCULATION",false],
-    ["JACKET_GLOW",false]
+    ["JACKET_GLOW",false],
+    ["PIXELIZED_CUSTOM_SHADER",false]
 ];
 array_foreach(settings, function(ele){
     variable_instance_set(cc, ele[0], ele[1]);
