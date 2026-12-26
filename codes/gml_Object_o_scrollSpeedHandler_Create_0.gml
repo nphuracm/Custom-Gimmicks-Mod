@@ -8,38 +8,6 @@ function velocity(t_ms,velo) constructor
     time=t_ms;
 }
 
-function cmd_addVelo(ms, velo)
-{
-    if (array_length(ssList) < 131072) array_push(ssList, new velocity(ms, velo));
-}
-
-function cmd_addVeloTween(ms, msEnd, stVelo, edVelo, easing = "linear", step = 32)
-{
-    if (ms > msEnd)
-    {
-        var tmp = ms;
-        ms = msEnd;
-        msEnd = tmp;
-    }
-    var duration = msEnd - ms;
-    var increment = 1 / step;
-    var count = 1 + floor(duration * step);
-    var easeFunc = struct_get(global.eases, easing);
-    if (!(step > 0 && ms + increment > ms && count >= 1 && count <= 131072 - array_length(ssList))
-        || !is_callable(easeFunc)) return;
-    if (duration == 0)
-    {
-        cmd_addVelo(ms, edVelo);
-        return;
-    }
-    var change = edVelo - stVelo;
-    for (var j = 0; j < count; j++)
-    {
-        var t = j * increment;
-        array_push(ssList, new velocity(ms + t, easeFunc(t, stVelo, change, duration)));
-    }
-}
-
 function vsvNumber(_text)
 {
     var value = real(_text);
@@ -49,40 +17,122 @@ function vsvNumber(_text)
 
 function vsvLineParser(_line)
 {
+    var comment = string_pos("//", _line);
+    if (comment > 0) _line = string_copy(_line, 1, comment - 1);
     var line = string_replace_all(string_trim(_line), " ", "");
-    if (line == "" || string_starts_with(line, "//")) return;
+    if (line == "") return undefined;
+    if (string_ends_with(line, ";")) line = string_delete(line, string_length(line), 1);
     var lb = string_pos("(", line);
     var rb = string_pos(")", line);
-    if (lb < 2 || rb != string_length(line) || rb <= lb + 1) return;
+    if (lb < 2 || rb != string_length(line) || rb <= lb + 1) throw "Invalid command syntax";
     var command = string_copy(line, 1, lb - 1);
     var args = string_split(string_copy(line, lb + 1, rb - lb - 1), ",");
     var n = array_length(args);
-    try
-    {
-        switch (command)
-        {
-            case "addVelo":
-                if (n == 2) cmd_addVelo(vsvNumber(args[0]), vsvNumber(args[1]));
-                break;
-            case "addVeloTween":
-                if (n >= 4 && n <= 6)
-                    cmd_addVeloTween(vsvNumber(args[0]), vsvNumber(args[1]), vsvNumber(args[2]), vsvNumber(args[3]),
-                        n > 4 && args[4] != "" ? args[4] : "linear", n == 6 ? vsvNumber(args[5]) : 32);
-                break;
-        }
-    }
-    catch (_e) { }
+    if (command == "addVelo" && n == 2)
+        return { ms: vsvNumber(args[0]), velo: vsvNumber(args[1]), samples: 1 };
+    if (command != "addVeloTween" || n < 4 || n > 6) throw "Unknown command or wrong argument count";
+
+    var a = vsvNumber(args[0]);
+    var b = vsvNumber(args[1]);
+    var initial = vsvNumber(args[2]);
+    var target = vsvNumber(args[3]);
+    var easing = n > 4 && args[4] != "" ? args[4] : "linear";
+    var step = n == 6 ? vsvNumber(args[5]) : 32;
+    var easeFunc = struct_get(global.eases, easing);
+    if (!is_callable(easeFunc)) throw "Unknown easing";
+    var ms = min(a, b);
+    var duration = abs(b - a);
+    if (step <= 0 || is_infinity(duration * step) || is_infinity(target - initial))
+        throw "Invalid tween range or step";
+    if (is_infinity(1 / step) || ms + 1 / step <= ms) throw "Invalid tween increment";
+    if (duration == 0) return { ms: ms, velo: target, samples: 1 };
+    return { ms: ms, velo: initial, endMs: max(a, b), target: target, ease: easeFunc,
+        increment: 1 / step, samples: 1 + floor(duration * step) };
 }
 
-function loadSSListFromFile(path){
+function vsvSampleTween(cmd, count, reduced)
+{
+    var duration = cmd.endMs - cmd.ms;
+    var change = cmd.target - cmd.velo;
+    var easeFunc = cmd.ease;
+    var increment = reduced ? duration / (count - 1) : cmd.increment;
+    var limit = reduced ? count - 1 : count;
+    for (var j = 0; j < limit; j++)
+    {
+        var t = j * increment;
+        array_push(ssList, new velocity(cmd.ms + t, easeFunc(t, cmd.velo, change, duration)));
+    }
+    if (reduced) array_push(ssList, new velocity(cmd.endMs, cmd.target));
+}
+
+function loadSSListFromFile(path)
+{
     var lines = cgm_chart_lines(path);
-    for (var i = 0; i < array_length(lines) && array_length(ssList) < 131072; i++) vsvLineParser(lines[i]);
-    if (array_length(ssList) > 0) ssList=merge_sort(ssList,function(a,b){ return a.time<=b.time; });
+    var commands = [];
+    var budget = 131072;
+    var reserved = 0;
+    var interiors = 0;
+    var requested = 0;
+    var invalid = 0;
+    for (var i = 0; i < array_length(lines); i++)
+    {
+        try
+        {
+            var cmd = vsvLineParser(lines[i]);
+            if (cmd == undefined) continue;
+            if (is_infinity(requested + cmd.samples)) throw "Invalid cumulative sample count";
+            reserved += struct_exists(cmd, "endMs") ? 2 : 1;
+            interiors += max(0, cmd.samples - 2);
+            if (reserved > budget && requested + cmd.samples > budget)
+            {
+                show_debug_message("CGM: " + path + " exceeds VSV command boundary limit at line " + string(i + 1));
+                commands = [];
+                break;
+            }
+            requested += cmd.samples;
+            array_push(commands, cmd);
+        }
+        catch (_e)
+        {
+            invalid++;
+            if (invalid <= 8) show_debug_message("CGM: " + path + ":" + string(i + 1) + " " + string(_e));
+        }
+    }
+
+    // Reserve explicit changes and both tween boundaries before sharing the remaining samples.
+    if (array_length(commands) > 0)
+    {
+        var reduced = requested > budget;
+        var available = budget - reserved;
+        var carry = 0;
+        for (var i = 0; i < array_length(commands); i++)
+        {
+            var cmd = commands[i];
+            if (!struct_exists(cmd, "endMs"))
+            {
+                array_push(ssList, new velocity(cmd.ms, cmd.velo));
+                continue;
+            }
+            var count = cmd.samples;
+            if (reduced)
+            {
+                var wanted = max(0, count - 2);
+                carry += (wanted / interiors) * available;
+                var extra = min(wanted, floor(carry));
+                carry -= extra;
+                count = 2 + extra;
+            }
+            vsvSampleTween(cmd, count, reduced);
+        }
+        if (reduced) show_debug_message("CGM: reduced VSV sampling from " + string(requested) + " requested samples");
+        show_debug_message("CGM: " + path + " commands=" + string(array_length(commands))
+            + " samples=" + string(array_length(ssList)) + " invalid=" + string(invalid));
+        ssList = merge_sort(ssList, function(a,b){ return a.time <= b.time; });
+    }
     if (array_length(ssList)==0 || ssList[0].time>0)
         array_insert(ssList,0,new velocity(0,1));
     genDistancePrefixList();
 }
-
 
 function genDistancePrefixList()
 {

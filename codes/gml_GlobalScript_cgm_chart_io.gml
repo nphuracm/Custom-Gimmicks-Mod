@@ -26,7 +26,15 @@ function cgm_source_relative(_source, _path)
 {
     if (_source.kind != "disk") return _path;
     var path = string_replace_all(_path, "\\", "/");
-    return string_starts_with(path, _source.root) ? string_delete(path, 1, string_length(_source.root)) : undefined;
+    var root = string_replace_all(_source.root, "\\", "/");
+    if (root != "")
+    {
+        if (!string_ends_with(root, "/")) root += "/";
+        if (string_starts_with(path, root))
+            return string_delete(path, 1, string_length(root));
+    }
+    show_debug_message("CGM: cannot resolve chart path " + _path + " under " + _source.root);
+    return undefined;
 }
 
 function cgm_chart_exists(_path)
@@ -38,17 +46,27 @@ function cgm_chart_exists(_path)
 function cgm_chart_text(_path)
 {
     var source = cgm_current_chart_source();
-    if (source != undefined) return source.read_text(cgm_source_relative(source, _path));
-    var file = file_text_open_read(_path);
-    if (file < 0) return undefined;
-    var text = "";
-    while (!file_text_eof(file))
+    var text;
+    if (source != undefined)
     {
-        var line = file_text_read_string(file);
-        file_text_readln(file);
-        text += line + "\n";
+        text = source.read_text(cgm_source_relative(source, _path));
     }
-    file_text_close(file);
+    else
+    {
+        if (!file_exists(_path)) return undefined;
+        var file = file_text_open_read(_path);
+        if (file < 0) return undefined;
+        text = "";
+        while (!file_text_eof(file))
+        {
+            var line = file_text_read_string(file);
+            file_text_readln(file);
+            text += line + "\n";
+        }
+        file_text_close(file);
+    }
+    if (text != undefined && string_starts_with(text, chr(65279)))
+        text = string_delete(text, 1, 1);
     return text;
 }
 

@@ -1,6 +1,12 @@
+function cgm_source_for_chart(chart)
+{
+    var chartId = is_struct(chart) ? struct_get_fallback(chart, "chart_id", undefined) : chart;
+    return is_string(chartId) ? cgm_chart_source(chartId) : undefined;
+}
+
 function get_chart_path_from_chartid(chart)
 {
-    var source = is_string(chart) ? cgm_chart_source(chart) : undefined;
+    var source = cgm_source_for_chart(chart);
     if (source != undefined) return source.kind == "disk" ? source.root : "";
     if (is_struct(chart))
         return struct_get_fallback(chart, "chart_path", "Charts/" + string(struct_get_fallback(chart, "chart_id", "")) + "/");
@@ -22,7 +28,7 @@ function get_chart_path_from_chartid(chart)
 
 function is_custom_chart(chart)
 {
-    if (is_string(chart) && cgm_chart_source(chart) != undefined) return true;
+    if (cgm_source_for_chart(chart) != undefined) return true;
     if (is_struct(chart))
         return struct_get_fallback(chart, "is_custom", false);
     

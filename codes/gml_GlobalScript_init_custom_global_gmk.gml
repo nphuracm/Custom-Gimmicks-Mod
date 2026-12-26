@@ -30,15 +30,32 @@ function cgm_music_control_enabled()
 
 function cgm_seek_music(_seconds)
 {
-    if (!cgm_uses_gamemaker_audio())
+    if (cgm_uses_gamemaker_audio())
+    {
+        // Only the GameMaker backend creates a sound playback handle.
+        if (!variable_instance_exists(cc.id, "playback")) return;
+        var sound = cc.playback;
+        if (sound == undefined || sound == -1) return;
+        audio_sound_set_track_position(sound, _seconds);
+
+        // Begin Step rejects positions behind audio_prev after a backward jump.
+        cc.audio_prev = _seconds;
+        cc.lagback_time = infinity;
+    }
+    else
     {
         precise_audio_set_time(_seconds);
-        return;
     }
-    // Only the GameMaker backend creates a sound playback handle.
-    if (!variable_instance_exists(cc.id, "playback")) return;
-    var sound = cc.playback;
-    if (sound != undefined && sound != -1) audio_sound_set_track_position(sound, _seconds);
+
+    // Jump callbacks run after Begin Step samples the chart clock.
+    with (cc)
+    {
+        cpos = _seconds;
+        ppos = cpos;
+        timediff = 0;
+        currentms = cpos * 1000;
+        currentbeataccurate = (array_length(bpmlist) == 0) ? (cpos / bps) : BeatFromBPMListAndTime(bpmlist, cpos, chartoffset);
+    }
 }
 
 UnlimitedAddGlobalMod("jumpto_beat", 0, function(start, dur, v1, toBeat)
